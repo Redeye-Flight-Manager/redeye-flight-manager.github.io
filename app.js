@@ -470,12 +470,7 @@
     top.red = st.red;
     top.stamp = st.stamp;
     top.day = st.day;
-    var clock = $('clock'), cash = $('cash');
-    if (clock) clock.textContent = st.date;
-    if (cash) {
-      cash.textContent = st.cash;
-      cash.className = 'h20 one' + (st.red ? ' rose' : '');
-    }
+    showClock(st.date, st.cash, st.red);
     if (st.look) {
       G.chart.lat = st.look[0];
       G.chart.lon = st.look[1];
@@ -503,7 +498,12 @@
 
   G.nextSpeed = function () {
     var i = G.speeds.indexOf(G.speed);
-    G.speed = G.speeds[(i + 1) % G.speeds.length];
+    G.setSpeed(G.speeds[(i + 1) % G.speeds.length]);
+  };
+
+  G.setSpeed = function (speed) {
+    if (G.speeds.indexOf(speed) < 0) return;
+    G.speed = speed;
     lastTick = now();
     run();
     G.renderBars();
@@ -598,8 +598,14 @@
     requestDraw();
   };
 
+  // Three sizes of window. A phone: one thing at a time, bars floating over it. A tablet (900 points and
+  // up): the map with the page to its right, as on iPad. A computer (1100 and up): the airline's bar down
+  // the left, the page beside it, and the map always in view.
+  var RAIL = 216, PANEL = 428;
   function wide() { return window.innerWidth >= 900; }
+  function desk() { return window.innerWidth >= 1100; }
   G.wide = wide;
+  G.desk = desk;
   function mapShown() { return G.screen === 'game' && (G.tab === 'map' || wide()); }
 
   /// Sets out the map, the page beside or over it, and the map's own buttons for the size of the window.
@@ -607,16 +613,23 @@
     var game = $('game');
     if (!game || G.screen !== 'game') return;
     var W = window.innerWidth, H = window.innerHeight;
-    var beside = wide() && G.tab !== 'map';
-    var side = beside ? Math.min(480, Math.round(W * 0.42)) : 0;
+    var computer = desk();
+    var beside = !computer && wide() && G.tab !== 'map';
+    var rail = computer ? RAIL : 0;
+    var side = computer ? (G.tab !== 'map' ? PANEL : 0) : (beside ? Math.min(480, Math.round(W * 0.42)) : 0);
+    game.classList.toggle('desk', computer);
     game.classList.toggle('wide', beside);
-    game.style.setProperty('--side', side + 'px');
+    // kept on the whole page, so that the short messages over the map can line up with it too
+    $('app').style.setProperty('--rail', rail + 'px');
+    $('app').style.setProperty('--side', side + 'px');
     $('page').hidden = G.tab === 'map';
-    $('fadeup').hidden = $('fadedown').hidden = G.tab === 'map';
+    $('fadeup').hidden = $('fadedown').hidden = G.tab === 'map' || computer;
     $('mapui').hidden = !mapShown();
     canvas = $('map');
     canvas.hidden = !mapShown();
-    var w = Math.max(10, W - side), h = Math.max(10, H);
+    // on a computer the map starts where the bar and the page end; otherwise it starts at the left edge
+    canvas.style.left = (computer ? rail + side : 0) + 'px';
+    var w = Math.max(10, W - rail - side), h = Math.max(10, H);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (w !== mapW || h !== mapH || canvas.width !== Math.round(w * dpr)) {
       mapW = w;
@@ -787,18 +800,20 @@
   function drawHero() {
     var cv = $('hero');
     if (!cv || G.screen !== 'hangar' || !G.engine) return;
-    var w = cv.clientWidth, h = 470, ratio = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight || 470, ratio = Math.min(window.devicePixelRatio || 1, 2);
     if (w < 10) return;
-    if (cv.width !== Math.round(w * ratio)) {
+    if (cv.width !== Math.round(w * ratio) || cv.height !== Math.round(h * ratio)) {
       cv.width = Math.round(w * ratio);
       cv.height = Math.round(h * ratio);
     }
+    // on a computer the globe has the whole height of the window, so it is drawn a little smaller to fit
+    var near = desk() ? 1.12 : 1.5;
     var t = now();
     // turned so that the edge of night runs down the middle
     var lon = wrap(G.engine.sunLon(t) - 78);
     var sat = null;
-    if (G.earthReady && paintSat(24, lon, 1.5, w, h, false, Math.min(ratio, Math.sqrt(2000000 / (w * h))), t, heroSat, heroSatCtx)) sat = heroSat;
-    var pic = G.engine.hero(24, lon, 1.5, w, h, !sat);
+    if (G.earthReady && paintSat(24, lon, near, w, h, false, Math.min(ratio, Math.sqrt(2000000 / (w * h))), t, heroSat, heroSatCtx)) sat = heroSat;
+    var pic = G.engine.hero(24, lon, near, w, h, !sat);
     if (!pic) return;
     var hx = cv.getContext('2d');
     hx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -821,20 +836,57 @@
 
   // ---------------------------------------------------------------- the bars
 
+  /// Puts the date, the time and the cash wherever they are showing: the top bar on a phone, the left bar
+  /// on a computer.
+  function showClock(date, cash, red) {
+    var parts = String(date).split(' \u00B7 ');
+    function each(pick, act) {
+      var found = document.querySelectorAll(pick);
+      for (var i = 0; i < found.length; i++) act(found[i]);
+    }
+    each('.js-clock', function (el) { el.textContent = date; });
+    each('.js-date', function (el) { el.textContent = parts[0] || ''; });
+    each('.js-time', function (el) { el.textContent = parts[1] || ''; });
+    each('.js-cash', function (el) {
+      el.textContent = cash;
+      el.classList.toggle('rose', !!red);
+    });
+  }
+
   G.renderBars = function () {
     var top = G.top;
     if (!top) return;
-    $('topbar').innerHTML =
-      "<button class='who' aria-label='Airline and settings' data-do='me'>" + P.badge(top.badge, 36, G.myLogo()) +
-      "<span class='grow'><span class='t16 w6 one' style='display:block'>" + e(top.name) + "</span><span class='t12 soft one' style='display:block' id='clock'>" + e(top.date) + '</span></span></button>' +
-      "<span class='sp'></span><span class='h20 one" + (top.red ? ' rose' : '') + "' id='cash'>" + e(top.cash) + '</span>' +
-      "<button class='speed" + (G.speed > 1 ? ' fast' : '') + "' aria-label='Clock speed " + G.speed + " times. Press to change.' data-do='speed'>" + G.speed + '\u00D7</button>';
+    var logo = G.myLogo();
+    var parts = String(top.date).split(' \u00B7 ');
     var tabs = [['map', 'Map', 'globe'], ['routes', 'Routes', 'plane'], ['planner', 'Planner', 'wand'], ['money', 'Money', 'bars'], ['league', 'League', 'trophy']];
     if (!top.rivals) tabs[4] = ['league', 'Goals', 'list'];
+
+    // a phone or tablet: a bar across the top and the five screens along the bottom
+    $('topbar').innerHTML =
+      "<button class='who' aria-label='Airline and settings' data-do='me'>" + P.badge(top.badge, 36, logo) +
+      "<span class='grow'><span class='t16 w6 one' style='display:block'>" + e(top.name) + "</span><span class='t12 soft one js-clock' style='display:block'>" + e(top.date) + '</span></span></button>' +
+      "<span class='sp'></span><span class='h20 one js-cash" + (top.red ? ' rose' : '') + "'>" + e(top.cash) + '</span>' +
+      "<button class='speed" + (G.speed > 1 ? ' fast' : '') + "' aria-label='Clock speed " + G.speed + " times. Press to change.' data-do='speed'>" + G.speed + '\u00D7</button>';
     $('tabbar').innerHTML = tabs.map(function (t) {
       var on = G.tab === t[0];
       return "<button class='tab" + (on ? ' on' : '') + "' aria-current='" + (on ? 'page' : 'false') + "' data-do='tab' data-t='" + t[0] + "'>" + P.icon(t[2], 19) + '<span>' + t[1] + '</span></button>';
     }).join('');
+
+    // a computer: the same things in one bar down the left, with room to show all four clock speeds
+    $('rail').innerHTML =
+      "<button class='railhead' aria-label='Airline and settings' data-do='me'>" + P.badge(top.badge, 44, logo) +
+      "<span class='grow'><span class='t16 w6 railname'>" + e(top.name) + "</span><span class='t12 soft' style='display:block'>Airline and settings</span></span></button>" +
+      "<div class='railcash'><span class='t12 soft'>Cash</span><span class='h31 js-cash" + (top.red ? ' rose' : '') + "'>" + e(top.cash) + '</span></div>' +
+      "<nav class='railnav' aria-label='Screens'>" + tabs.map(function (t, i) {
+        var on = G.tab === t[0];
+        return "<button class='railitem" + (on ? ' on' : '') + "' aria-current='" + (on ? 'page' : 'false') + "' title='Key " + (i + 1) + "' data-do='tab' data-t='" + t[0] + "'>" + P.icon(t[2], 18) + '<span>' + t[1] + '</span></button>';
+      }).join('') + '</nav>' +
+      "<span class='sp'></span>" +
+      "<div class='railclock'><span class='t13 soft js-date'>" + e(parts[0] || '') + "</span><span class='h35 js-time'>" + e(parts[1] || '') + '</span></div>' +
+      "<div class='speeds' role='group' aria-label='Clock speed'>" + G.speeds.map(function (v) {
+        var on = G.speed === v;
+        return "<button class='" + (on ? 'on' : '') + (on && v > 1 ? ' fast' : '') + "' aria-pressed='" + on + "' aria-label='Clock speed " + v + " times' data-do='setSpeed' data-v='" + v + "'>" + v + '\u00D7</button>';
+      }).join('') + '</div>';
   };
 
   // ---------------------------------------------------------------- everything that can be pressed or typed in
@@ -849,6 +901,10 @@
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', wheel, { passive: false });
+    canvas.addEventListener('dblclick', function (ev) {
+      ev.preventDefault();
+      G.zoomBy(1.5);
+    });
 
     document.addEventListener('click', function (ev) {
       var el = ev.target.closest ? ev.target.closest('[data-do]') : null;
@@ -869,9 +925,18 @@
       }
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key !== 'Escape') return;
-      if (G.question) G.DO.no();
-      else if (G.sheet) G.DO.close();
+      if (ev.key === 'Escape') {
+        if (G.question) G.DO.no();
+        else if (G.sheet) G.DO.close();
+        return;
+      }
+      // keys for a computer: 1 to 5 change the screen, + and - zoom the map. Never while someone is typing.
+      var at = ev.target, typing = at && (at.tagName === 'INPUT' || at.tagName === 'TEXTAREA' || at.isContentEditable);
+      if (typing || ev.ctrlKey || ev.metaKey || ev.altKey || G.screen !== 'game' || G.sheet || G.question || G.catchUp != null) return;
+      var screens = ['map', 'routes', 'planner', 'money', 'league'];
+      if (ev.key >= '1' && ev.key <= '5') G.DO.tab({ t: screens[Number(ev.key) - 1] });
+      else if (ev.key === '+' || ev.key === '=') G.zoomBy(1.5);
+      else if (ev.key === '-' || ev.key === '_') G.zoomBy(1 / 1.5);
     });
     window.addEventListener('resize', function () {
       G.layout();

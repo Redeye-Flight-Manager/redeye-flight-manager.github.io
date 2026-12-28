@@ -30,6 +30,7 @@
   --bar: 52px;
   --tabs: 64px;
   --side: 0px;
+  --rail: 0px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -223,6 +224,13 @@ button, label, .btn { touch-action: manipulation; }
 .cline { display: flex; justify-content: space-between; gap: 10px; }
 .note { border-radius: 16px; padding: 12px 14px; background: var(--row); }
 
+/* a new airline is in two groups: one after the other on a phone, side by side on a computer */
+.mk { display: contents; }
+.mk > .btn, .mk > .flow { align-self: flex-start; }
+
+/* the bar down the left of a computer's window; hidden everywhere else */
+#rail { display: none; }
+
 /* ---- panels that slide up */
 #sheet, #over { position: absolute; inset: 0; z-index: 20; }
 .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); animation: fadein .2s ease-out; }
@@ -244,6 +252,80 @@ button, label, .btn { touch-action: manipulation; }
 #catchup { position: absolute; inset: 0; z-index: 60; background: rgba(10, 20, 34, .94); display: flex; align-items: center; justify-content: center; padding: 30px; }
 #catchup .inner { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
 .copybox { width: 100%; min-height: 84px; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; border-radius: 14px; background: var(--row); color: var(--text); border: 0; resize: vertical; }
+
+/* ================================================================ a computer
+   From 1100 points wide the game is set out for a big screen and a mouse: the airline's bar runs down the
+   left, a page opens beside it, the map is always in view, and panels come in from the right so the map
+   stays visible behind them. The page's script adds .desk to #game at the same width. */
+
+#game.desk #topbar, #game.desk #tabbar { display: none; }
+#game.desk #rail { display: flex; flex-direction: column; gap: 14px; position: absolute; left: 0; top: 0; bottom: 0; width: var(--rail);
+  padding: 14px 12px 16px; background: var(--deep); border-right: 1px solid var(--line); z-index: 4; overflow-y: auto; scrollbar-width: none; }
+.railhead { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 16px; width: 100%; }
+.railname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
+.railcash, .railclock { display: flex; flex-direction: column; padding: 0 8px; }
+.railcash .h31, .railclock .h35 { line-height: 1.15; }
+.railnav { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.railitem { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 14px; width: 100%;
+  font-family: 'Anton', 'Arial Narrow', sans-serif; font-size: 16.4px; text-transform: uppercase; letter-spacing: .01em; color: rgba(244, 247, 251, .78); }
+.railitem.on { color: var(--dawn); background: var(--raised); }
+.speeds { display: flex; gap: 2px; padding: 3px; border-radius: 18px; background: var(--row); }
+.speeds button { flex: 1; text-align: center; font-weight: 700; font-size: 12.22px; padding: 7px 0; border-radius: 15px; }
+.speeds button.on { background: var(--raised); }
+.speeds button.on.fast { background: var(--dawn); color: var(--ground); }
+
+#game.desk #page { left: var(--rail); right: auto; width: var(--side); padding-top: 10px; padding-bottom: 24px; border-right: 1px solid var(--line); }
+#game.desk #page .in { max-width: none; padding: 10px 18px; }
+#game.desk #mapui { left: calc(var(--rail) + var(--side) + 12px); right: 12px; top: 12px; bottom: 12px; }
+#game.desk .maptools { position: absolute; right: 0; bottom: 0; flex-direction: column; align-items: flex-end; padding-left: 0; }
+#game.desk .maptools .sp { display: none; }
+#game.desk .zoom { flex-direction: column; }
+#game.desk #cardbox { position: absolute; left: 0; top: auto; bottom: 0; width: min(420px, calc(100% - 64px)); display: block; }
+#game.desk .mapcard { max-height: calc(100vh - 90px); }
+/* short messages appear over the top of the map, clear of the card and the buttons at the bottom */
+#game.desk:not([hidden]) ~ #toast { left: calc(var(--rail) + var(--side) + 24px); right: 24px; top: 66px; bottom: auto; }
+
+@media (min-width: 1100px) {
+  /* panels: a drawer on the right, a wider one for painting the aircraft, a small box for short messages */
+  .scrim { background: rgba(0, 0, 0, .32); }
+  .slip { left: auto; right: 12px; top: 12px; bottom: 12px; width: 460px; max-width: calc(100vw - 24px); margin: 0; border-radius: 28px; animation: slidein .22s ease-out; }
+  .slip.big { width: min(724px, calc(100vw - 260px)); }
+  .slip.small { left: 50%; right: auto; top: 50%; bottom: auto; width: min(480px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 48px));
+    transform: translate(-50%, -50%); animation: fadein .18s ease-out; }
+  .slipbody { padding-bottom: 28px; }
+  #toast { bottom: 28px; }
+
+  /* the start screen: the name and your airlines on the left, the globe filling the right */
+  #hero { left: 34%; width: 66%; height: 100%; }
+  #hangar .herofade { left: 34%; width: 66%; height: 100%; background: linear-gradient(90deg, var(--deep), rgba(6, 12, 22, 0) 24%); }
+  #hangar .inner { box-sizing: content-box; max-width: none; margin: 0; width: min(470px, 32vw); min-height: calc(100% - 96px); justify-content: center; padding: 48px 24px 48px max(56px, 7vw); }
+  #hangar .word .red { font-size: 88px; }
+  #hangar .word .eye { font-size: 100px; }
+  #hangar .tag { font-size: 26px; margin-top: -16px; }
+
+  /* a new airline: what it is called and how it looks on the left, how it plays and where it starts on the right */
+  #maker .in { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; row-gap: 16px; align-items: start; padding: 18px 32px 44px; }
+  #maker .in > .mkhead { grid-column: 1 / -1; }
+  .mk { display: flex; flex-direction: column; gap: 16px; }
+}
+@keyframes slidein { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* a mouse: things answer when it is over them, and long lists show a thin bar to drag */
+@media (hover: hover) and (pointer: fine) {
+  .btn.solid:not(.off):hover { filter: brightness(1.08); }
+  .btn.quiet:hover, .rnd:hover, .knob:hover, .speed:not(.fast):hover, .layerbtn:hover, .zoom button:hover { background-color: rgba(255, 255, 255, .22); }
+  .chip:not(.on):hover, .plate:not(.on):hover, .choice:not(.on):hover, .mon:not(.on):hover, .railitem:not(.on):hover, .railhead:hover,
+  .tab:not(.on):hover, .speeds button:not(.on):hover, .save .open:hover, .rline:hover { background-color: rgba(255, 255, 255, .1); }
+  .pick:not(.on):hover { background-color: rgba(255, 255, 255, .12); }
+  .swatch:hover i { transform: scale(1.1); }
+  .swatch i { transition: transform .1s; }
+  .lever:hover .sw:not(.on) { background: rgba(255, 255, 255, .22); }
+  .save .open { border-radius: 22px 0 0 22px; }
+  .rline { border-radius: 10px; }
+  .page, .slipbody, .mapcard, #hangar .scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+  .page::-webkit-scrollbar, .slipbody::-webkit-scrollbar, .mapcard::-webkit-scrollbar { display: block; width: 10px; }
+  .page::-webkit-scrollbar-thumb, .slipbody::-webkit-scrollbar-thumb, .mapcard::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); border-radius: 5px; border: 3px solid transparent; background-clip: content-box; }
+}
 
 /* a phone held sideways: too short to stack the map's card over its buttons, so the card goes to the left of them */
 @media (max-height: 540px) {

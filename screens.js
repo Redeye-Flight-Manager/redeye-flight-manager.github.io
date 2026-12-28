@@ -259,12 +259,12 @@
 
   G.renderMaker = function () {
     var m = G.maker, id = m.identity, r = m.rules, lone = m.mode !== 'competitive';
-    var html = "<div class='in'><div class='row' style='padding-top:8px'><span class='h35 up grow'>A new airline</span>" + P.round('x', 'Back', { do: 'back' }) + '</div>' +
-      P.heading('Name it') + identityFields(id) +
+    var html = "<div class='in'><div class='row mkhead' style='padding-top:8px'><span class='h35 up grow'>A new airline</span>" + P.round('x', 'Back', { do: 'back' }) + '</div>' +
+      "<div class='mk'>" + P.heading('Name it') + identityFields(id) +
       P.heading('Paint it') + badgeEditor(id) +
       P.heading('Livery', id.livery ? 'your own' : 'follows your badge') +
-      "<div class='lcard' id='liveryCard'>" + liveryOf(id, m.logo) + '</div>' + P.quiet('Paint the aircraft', { do: 'paint' }, { small: true }) +
-      P.heading('How to play') +
+      "<div class='lcard' id='liveryCard'>" + liveryOf(id, m.logo) + '</div>' + P.quiet('Paint the aircraft', { do: 'paint' }, { small: true }) + '</div>' +
+      "<div class='mk'>" + P.heading('How to play') +
       "<div class='col g10'><div class='row top g10' style='align-items:stretch'>" +
       "<button class='choice" + (lone ? ' on' : '') + "' aria-pressed='" + lone + "' data-do='mode' data-v='" + (lone ? m.mode : 'casual') + "'><b>Casual</b><span>Build at your own pace. No rival airlines.</span></button>" +
       "<button class='choice" + (lone ? '' : ' on') + "' aria-pressed='" + !lone + "' data-do='mode' data-v='competitive'><b>Competitive</b><span>Race six rival airlines for the same passengers.</span></button></div>";
@@ -297,7 +297,7 @@
     html += P.heading('Where it starts', m.hub ? m.hubCode : 'choose a hub') +
       "<div class='col g8'>" + P.type('hubSearch', m.search, 'City, airport or code', { label: 'Search for a first hub' }) + "<div class='col g8' id='hubList'>" + hubList() + '</div>' +
       "<span class='t13 soft'>A bigger city has more passengers and, in Competitive, more rivals. Your first hub is free.</span></div>" +
-      "<div id='beginArea'>" + beginHTML() + '</div></div>';
+      "<div id='beginArea'>" + beginHTML() + '</div></div></div>';
     $('maker').innerHTML = html;
   };
 
@@ -463,6 +463,7 @@
 
   DO.me = function () { G.show({ kind: 'me' }); };
   DO.speed = function () { G.nextSpeed(); };
+  DO.setSpeed = function (d) { G.setSpeed(Number(d.v)); };
   DO.tab = function (d) {
     G.tab = d.t;
     G.layout();
@@ -695,8 +696,10 @@
 
   // ================================================================ the panels that slide up
 
-  function slip(title, body, head, pinned) {
-    return "<div class='scrim' data-do='close'></div><div class='slip glass t74' role='dialog' aria-modal='true' aria-label='" + e(title) + "'><div class='sliphead'><b>" + e(title) + '</b>' +
+  /// `kind` is '' for an ordinary panel, 'big' for one that wants room (the livery editor) and 'small' for
+  /// a short message. On a phone they all slide up the same way; on a computer they differ.
+  function slip(title, body, head, pinned, kind) {
+    return "<div class='scrim' data-do='close'></div><div class='slip glass t74" + (kind ? ' ' + kind : '') + "' role='dialog' aria-modal='true' aria-label='" + e(title) + "'><div class='sliphead'><b>" + e(title) + '</b>' +
       (head || P.round('x', 'Close', { do: 'close' })) + '</div>' + (pinned || '') + "<div class='slipbody'>" + body + '</div></div>';
   }
 
@@ -940,6 +943,7 @@
     }
     body += '</div>' + P.heading('The clock') +
       "<span class='t14 soft'>One second is one second: a five-hour flight takes five hours, and the airline keeps flying while this page is closed. The button at the top right speeds the clock up while you watch: 60\u00D7 is an hour a minute, 3600\u00D7 is a day in 24 seconds.</span>" +
+      (G.desk() ? "<span class='t14 soft'>On a computer: keys 1 to 5 change the screen, + and \u2212 zoom the map, and so do the mouse wheel and a double click. Esc closes a panel.</span>" : '') +
       '<div>' + P.quiet('Back to the hangar', { do: 'hangar' }) + '</div>' +
       "<span class='t12 soft'>Satellite pictures: NASA Earth Observatory (Blue Marble and Earth at Night). Airports: OurAirports. Land shapes: Natural Earth. City sizes: GeoNames (CC BY 4.0). Lettering: Anton, Bodoni Moda and Schibsted Grotesk, under the SIL Open Font Licence.</span>";
     return slip('Airline and settings', body);
@@ -995,7 +999,7 @@
       "<span class='t13 soft'>Badge puts your badge on the tail, or your own logo if you have chosen one.</span>" +
       P.heading('Name by the nose', 'if you like') + P.type('lname', l.name, 'City of Houston', { max: 20, words: true, label: 'Name by the nose' }) +
       '<div>' + P.quiet('Start again from the badge', { do: 'lreset' }, { small: true }) + '</div>';
-    return slip('Livery', body, P.solid('Done', { do: 'doneLivery' }, { small: true }), "<div class='lprev' id='lprev'>" + liveryPreview() + '</div>');
+    return slip('Livery', body, P.solid('Done', { do: 'doneLivery' }, { small: true }), "<div class='lprev' id='lprev'>" + liveryPreview() + '</div>', 'big');
   }
 
   function painted(whole) {
@@ -1030,17 +1034,17 @@
   // ---- small panels
 
   function awaySheet(s) {
-    return slip('While you were away', "<span class='t16'>" + e(s.data.line) + "</span><div class='card'>" + P.facts(s.data.facts) + '</div><div>' + P.solid('Carry on', { do: 'close' }) + '</div>');
+    return slip('While you were away', "<span class='t16'>" + e(s.data.line) + "</span><div class='card'>" + P.facts(s.data.facts) + '</div><div>' + P.solid('Carry on', { do: 'close' }) + '</div>', '', '', 'small');
   }
 
   function copySheet(s) {
     return slip('Copy this', "<span class='t14 soft'>This browser would not copy it for you. Press and hold the text, choose Select All, then Copy.</span>" +
-      "<textarea class='copybox' readonly rows='6' aria-label='Text to copy'>" + e(s.text) + '</textarea><div>' + P.solid('Done', { do: 'close' }, { small: true }) + '</div>');
+      "<textarea class='copybox' readonly rows='6' aria-label='Text to copy'>" + e(s.text) + '</textarea><div>' + P.solid('Done', { do: 'close' }, { small: true }) + '</div>', '', '', 'small');
   }
 
   function restoreSheet(s) {
     return slip('Bring back a backup', "<span class='t14 soft'>Paste a backup copied from an airline's settings. It is added to the airlines kept in this browser; if that airline is already here, the backup takes its place.</span>" +
-      "<textarea class='copybox' rows='6' data-in='backup' aria-label='Backup text' placeholder='Paste the backup here'>" + e(s.text) + '</textarea><div>' + P.solid('Bring it back', { do: 'restoreNow' }, { small: true }) + '</div>');
+      "<textarea class='copybox' rows='6' data-in='backup' aria-label='Backup text' placeholder='Paste the backup here'>" + e(s.text) + '</textarea><div>' + P.solid('Bring it back', { do: 'restoreNow' }, { small: true }) + '</div>', '', '', 'small');
   }
 
   // ================================================================ go
