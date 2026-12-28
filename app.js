@@ -90,6 +90,15 @@
     });
   }
 
+  /// The page's data files normally sit in a folder beside it. Some ways of putting a site online lose
+  /// the folders and leave every file loose in one place, so if a file is not in its folder the loose
+  /// copy is tried before giving up.
+  function fetchEither(path, progress) {
+    var loose = path.split('/').pop();
+    if (loose === path) return fetchBytes(path, progress);
+    return fetchBytes(path, progress).catch(function () { return fetchBytes(loose, progress); });
+  }
+
   /// Turns base64 text back into the bytes it stands for.
   function unpack(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -130,7 +139,7 @@
       G.engine.texture(which, dots, w, h);
       c.width = c.height = 1;
     }
-    return fetchBytes(url).then(function (bytes) {
+    return fetchEither(url).then(function (bytes) {
       var blob = new Blob([bytes], { type: 'image/jpeg' });
       if (window.createImageBitmap) {
         return createImageBitmap(blob).then(function (bitmap) {
@@ -183,7 +192,7 @@
     }).then(function (engine) {
       G.engine = engine;
       bootNote(0.84, 'Reading 4,000 airports');
-      return Promise.all([fetchBytes('data/airports.json'), fetchBytes('data/shapes.json')]);
+      return Promise.all([fetchEither('data/airports.json'), fetchEither('data/shapes.json')]);
     }).then(function (files) {
       // the land shapes are the app's two binary files, carried as text so that every visitor is served them
       var shapes = JSON.parse(new TextDecoder().decode(files[1]));

@@ -1,13 +1,14 @@
 /* Redeye on the web. The same colours, lettering and sizes as the iPhone app: sizes here are the app's point
    sizes times each typeface's own factor (Schibsted Grotesk 0.94, Anton 0.82, Bodoni Moda 1.06). */
 
-@font-face { font-family: 'Schibsted Grotesk'; font-weight: 400; src: url('fonts/SchibstedGrotesk-Regular.ttf'); font-display: swap; }
-@font-face { font-family: 'Schibsted Grotesk'; font-weight: 500; src: url('fonts/SchibstedGrotesk-Medium.ttf'); font-display: swap; }
-@font-face { font-family: 'Schibsted Grotesk'; font-weight: 600; src: url('fonts/SchibstedGrotesk-SemiBold.ttf'); font-display: swap; }
-@font-face { font-family: 'Schibsted Grotesk'; font-weight: 700; src: url('fonts/SchibstedGrotesk-Bold.ttf'); font-display: swap; }
-@font-face { font-family: 'Anton'; src: url('fonts/Anton-Regular.ttf'); font-display: swap; }
-@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400; src: url('fonts/BodoniModa-Italic.ttf'); font-display: swap; }
-@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 500; src: url('fonts/BodoniModa-MediumItalic.ttf'); font-display: swap; }
+/* Each typeface is looked for in the fonts folder first, then loose beside the page. */
+@font-face { font-family: 'Schibsted Grotesk'; font-weight: 400; src: url('fonts/SchibstedGrotesk-Regular.ttf'), url('SchibstedGrotesk-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'Schibsted Grotesk'; font-weight: 500; src: url('fonts/SchibstedGrotesk-Medium.ttf'), url('SchibstedGrotesk-Medium.ttf'); font-display: swap; }
+@font-face { font-family: 'Schibsted Grotesk'; font-weight: 600; src: url('fonts/SchibstedGrotesk-SemiBold.ttf'), url('SchibstedGrotesk-SemiBold.ttf'); font-display: swap; }
+@font-face { font-family: 'Schibsted Grotesk'; font-weight: 700; src: url('fonts/SchibstedGrotesk-Bold.ttf'), url('SchibstedGrotesk-Bold.ttf'); font-display: swap; }
+@font-face { font-family: 'Anton'; src: url('fonts/Anton-Regular.ttf'), url('Anton-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400; src: url('fonts/BodoniModa-Italic.ttf'), url('BodoniModa-Italic.ttf'); font-display: swap; }
+@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 500; src: url('fonts/BodoniModa-MediumItalic.ttf'), url('BodoniModa-MediumItalic.ttf'); font-display: swap; }
 
 :root {
   --ground: #0A1422;
