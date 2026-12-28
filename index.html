@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A1422">
+<meta name="color-scheme" content="dark">
+<meta name="claude:search" content="Redeye, an airline game for the browser: build an airline, open routes on a real world map, and watch your flights in real time.">
+<title>Redeye</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="boot">
+    <div class="inner">
+      <div class="word" role="img" aria-label="Redeye"><span class="red">RED</span><span class="eye">eye</span></div>
+      <div class="bar8"><i id="bootbar" style="width:3%"></i></div>
+      <div class="t14 soft" id="bootnote" role="status">Loading the game</div>
+    </div>
+  </div>
+
+  <div id="hangar" hidden></div>
+  <div id="maker" class="page" style="padding-top:var(--top);padding-bottom:30px" hidden></div>
+
+  <div id="game" hidden>
+    <canvas id="map" role="img" aria-label="Map showing routes and flights"></canvas>
+    <div id="mapui"></div>
+    <div id="page" class="page" hidden><div class="in" id="pagein"></div></div>
+    <div class="fade up" id="fadeup" hidden></div>
+    <div class="fade down" id="fadedown" hidden></div>
+    <div id="topbar" class="glass"></div>
+    <nav id="tabbar" class="glass" aria-label="Screens"></nav>
+  </div>
+
+  <div id="sheet" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="question" hidden></div>
+  <div id="catchup" hidden></div>
+</div>
+<noscript>Redeye is a game and needs JavaScript switched on.</noscript>
+<script src="engine.js"></script>
+<script src="map.js"></script>
+<script src="parts.js"></script>
+<script src="store.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+<script src="screens.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Xcode: things it makes for each person and each build
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Keys never go in the repository
+*Key.txt
+.env
